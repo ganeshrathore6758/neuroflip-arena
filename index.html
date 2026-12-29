@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NeuroFlip Arena — An offline, glassmorphic cyber-arcade Memory Card Matching Game built with pure HTML5, CSS3, and Vanilla ES6+ JavaScript.">
+  <meta name="theme-color" content="#070b14">
+  <title>NeuroFlip Arena — Memory Card Matching Game</title>
+  <!-- Pure offline inline SVG favicon (no external requests) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='100%25' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23070b14'/%3E%3Crect x='10' y='14' width='26' height='34' rx='6' fill='none' stroke='%23a78bfa' stroke-width='4' opacity='0.65'/%3E%3Crect x='26' y='18' width='28' height='36' rx='6' fill='%230f172a' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M40 28l6 8-6 8-6-8z' fill='%2322d3ee'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Decorative ambient lighting orbs (pure CSS, ignored by screen readers) -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-cyan"></div>
+    <div class="ambient-orb orb-violet"></div>
+    <div class="ambient-orb orb-emerald"></div>
+  </div>
+
+  <!-- Full-viewport Canvas for victory confetti bursts -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Skip link for keyboard navigation accessibility -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ==================== HEADER BAR ==================== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="10" width="21" height="28" rx="5" stroke="currentColor" stroke-width="2.6" class="logo-back-card"/>
+            <rect x="19" y="12" width="23" height="30" rx="5" fill="var(--surface-strong)" stroke="url(#brandGrad)" stroke-width="2.8"/>
+            <path d="M30.5 19.5L36.5 27L30.5 34.5L24.5 27L30.5 19.5Z" fill="url(#brandGrad)"/>
+            <defs>
+              <linearGradient id="brandGrad" x1="19" y1="12" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#22d3ee"/>
+                <stop offset="1" stop-color="#a78bfa"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">NeuroFlip Arena</h1>
+          <p class="brand-tagline">Match fast. Chain combos. Beat the clock.</p>
+        </div>
+      </div>
+
+      <nav class="header-actions" aria-label="Utility controls">
+        <button
+          type="button"
+          id="btn-open-leaderboard"
+          class="icon-btn"
+          aria-label="Open Leaderboard"
+          aria-haspopup="dialog"
+          aria-controls="leaderboard-modal"
+          title="Leaderboard"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+          <span class="btn-label-sr">Leaderboard</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-open-rules"
+          class="icon-btn"
+          aria-label="Open Rules and How to Play"
+          aria-haspopup="dialog"
+          aria-controls="rules-modal"
+          title="How to Play"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span class="btn-label-sr">Rules</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-toggle-sound"
+          class="icon-btn"
+          aria-label="Mute sound effects"
+          aria-pressed="false"
+          title="Toggle Sound"
+        >
+          <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+          <span class="btn-label-sr">Sound</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-toggle-theme"
+          class="icon-btn"
+          aria-label="Switch to light mode"
+          aria-pressed="false"
+          title="Toggle Theme"
+        >
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <span class="btn-label-sr">Theme</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main id="main-content" class="app-main">
+
+    <!-- 1. PLAYER SETUP & CONFIGURATION SCREEN -->
+    <section id="setup-screen" class="screen setup-screen" aria-labelledby="setup-heading">
+      <div class="glass-panel setup-card">
+        <div class="setup-intro">
+          <span class="pill-badge">IWT Assignment–2 • Cyber-Arcade Memory</span>
+          <h2 id="setup-heading" class="setup-title">Configure Your Arena</h2>
+          <p class="setup-subtitle">
+            Test your pattern recall across three visual packs, rack up <strong>x5</strong> streak multipliers, and race the leaderboard.
+          </p>
+        </div>
+
+        <form id="setup-form" class="setup-form" novalidate>
+          <!-- Player Name -->
+          <div class="form-group" id="player-name-group">
+            <div class="label-row">
+              <label for="player-name" class="form-label">
+                Player Name <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <span id="player-name-count" class="char-count" aria-live="off">0 / 20</span>
+            </div>
+            <input
+              type="text"
+              id="player-name"
+              name="playerName"
+              class="text-input"
+              maxlength="20"
+              autocomplete="off"
+              autocapitalize="words"
+              spellcheck="false"
+              placeholder="e.g. Alex Nova"
+              aria-required="true"
+              aria-invalid="false"
+              aria-describedby="player-name-hint player-name-error"
+            >
+            <p id="player-name-hint" class="field-hint">
+              2–20 characters • letters, numbers, and single spaces only.
+            </p>
+            <p id="player-name-error" class="field-error" role="alert" aria-live="polite"></p>
+          </div>
+
+          <!-- Difficulty / Grid Size -->
+          <fieldset class="form-fieldset">
+            <legend class="form-label">Difficulty / Grid Size</legend>
+            <div class="option-grid option-grid-3">
+              <label class="option-card">
+                <input type="radio" name="difficulty" value="easy">
+                <span class="option-surface">
+                  <span class="option-badge badge-easy">4 × 3</span>
+                  <span class="option-name">Easy</span>
+                  <span class="option-meta">6 pairs • 12 cards</span>
+                </span>
+              </label>
+
+              <label class="option-card">
+                <input type="radio" name="difficulty" value="medium" checked>
+                <span class="option-surface">
+                  <span class="option-badge badge-medium">4 × 4</span>
+                  <span class="option-name">Medium</span>
+                  <span class="option-meta">8 pairs • 16 cards</span>
+                </span>
+              </label>
+
+              <label class="option-card">
+                <input type="radio" name="difficulty" value="hard">
+                <span class="option-surface">
+                  <span class="option-badge badge-hard">6 × 4</span>
+                  <span class="option-name">Hard</span>
+                  <span class="option-meta">12 pairs • 24 cards</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Theme Pack -->
+          <fieldset class="form-fieldset">
+            <legend class="form-label">Theme Pack</legend>
+            <div class="option-grid option-grid-3">
+              <label class="option-card">
+                <input type="radio" name="themePack" value="tech" checked>
+                <span class="option-surface theme-preview-card">
+                  <span class="theme-mini-icons" id="preview-tech" aria-hidden="true"></span>
+                  <span class="option-name">Tech &amp; Code</span>
+                  <span class="option-meta">12 cyber icons</span>
+                </span>
+              </label>
+
+              <label class="option-card">
+                <input type="radio" name="themePack" value="space">
+                <span class="option-surface theme-preview-card">
+                  <span class="theme-mini-icons" id="preview-space" aria-hidden="true"></span>
+                  <span class="option-name">Space Odyssey</span>
+                  <span class="option-meta">12 cosmic icons</span>
+                </span>
+              </label>
+
+              <label class="option-card">
+                <input type="radio" name="themePack" value="arcade">
+                <span class="option-surface theme-preview-card">
+                  <span class="theme-mini-icons" id="preview-arcade" aria-hidden="true"></span>
+                  <span class="option-name">Retro Arcade</span>
+                  <span class="option-meta">12 loot icons</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Game Mode -->
+          <fieldset class="form-fieldset">
+            <legend class="form-label">Game Mode</legend>
+            <div class="option-grid option-grid-2">
+              <label class="option-card">
+                <input type="radio" name="gameMode" value="classic" checked>
+                <span class="option-surface option-row">
+                  <span class="mode-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"/>
+                      <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                  </span>
+                  <span class="option-copy">
+                    <span class="option-name">Classic Mode</span>
+                    <span class="option-meta">Count-up timer • relaxed play</span>
+                  </span>
+                </span>
+              </label>
+
+              <label class="option-card">
+                <input type="radio" name="gameMode" value="time-attack">
+                <span class="option-surface option-row">
+                  <span class="mode-icon mode-icon-amber" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+                    </svg>
+                  </span>
+                  <span class="option-copy">
+                    <span class="option-name">Time Attack</span>
+                    <span class="option-meta">Countdown • +5 pts/sec bonus</span>
+                  </span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Custom Time Limit (visible only in Time Attack mode) -->
+          <div class="form-group time-limit-group" id="time-limit-group" hidden>
+            <div class="label-row">
+              <label for="time-limit" class="form-label">
+                Time Limit (seconds) <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <span class="field-tag">30–300s</span>
+            </div>
+            <div class="time-input-row">
+              <input
+                type="number"
+                id="time-limit"
+                name="timeLimit"
+                class="text-input number-input"
+                min="30"
+                max="300"
+                step="1"
+                value="60"
+                inputmode="numeric"
+                aria-invalid="false"
+                aria-describedby="time-limit-hint time-limit-error"
+              >
+              <span class="input-unit" aria-hidden="true">sec</span>
+            </div>
+            <p id="time-limit-hint" class="field-hint">
+              Whole integer only • Auto-preset: 45s Easy, 60s Medium, 90s Hard.
+            </p>
+            <p id="time-limit-error" class="field-error" role="alert" aria-live="polite"></p>
+          </div>
+
+          <!-- Form Action Buttons -->
+          <div class="setup-actions">
+            <button type="submit" id="btn-start-game" class="btn btn-primary btn-lg">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <span>Start Game</span>
+            </button>
+            <button type="button" id="btn-preview-leaderboard" class="btn btn-secondary btn-lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                <path d="M4 22h16"/>
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+              </svg>
+              <span>View High Scores</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="shortcut-bar" aria-label="Keyboard shortcuts summary">
+          <span><kbd>Tab</kbd> Focus</span>
+          <span><kbd>Enter</kbd> / <kbd>Space</kbd> Flip</span>
+          <span><kbd>P</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>Esc</kbd> Close Modal</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ACTIVE GAMEPLAY SCREEN -->
+    <section id="game-screen" class="screen game-screen" hidden aria-label="Active gameplay">
+      <!-- Live HUD Strip -->
+      <div class="glass-panel hud-strip" role="region" aria-label="Live game statistics">
+        <div class="hud-item hud-player-block">
+          <span class="hud-label">Player</span>
+          <span id="hud-player" class="hud-value hud-name">—</span>
+          <span id="hud-config-tag" class="hud-subtag">Medium • Classic</span>
+        </div>
+
+        <div class="hud-item hud-score-block">
+          <span class="hud-label">Score</span>
+          <div class="score-value-wrap">
+            <span id="hud-score" class="hud-value tabular-nums">0</span>
+            <span id="hud-score-delta" class="score-delta" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="hud-item">
+          <span class="hud-label">Combo</span>
+          <span id="hud-combo" class="combo-badge combo-x1" aria-live="polite">x1</span>
+        </div>
+
+        <div class="hud-item">
+          <span class="hud-label">Moves</span>
+          <span id="hud-moves" class="hud-value tabular-nums">0</span>
+        </div>
+
+        <div class="hud-item">
+          <span class="hud-label">Pairs</span>
+          <span id="hud-pairs" class="hud-value tabular-nums">0 / 8</span>
+        </div>
+
+        <div class="hud-item hud-timer-block" id="hud-timer-box">
+          <span id="hud-timer-label" class="hud-label">Time</span>
+          <span id="hud-timer" class="hud-value tabular-nums timer-normal">00:00</span>
+          <div class="timer-progress-track" id="timer-progress-track" hidden aria-hidden="true">
+            <div class="timer-progress-fill" id="timer-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gameplay Action Bar -->
+      <div class="action-bar" role="toolbar" aria-label="Game controls">
+        <div class="action-group">
+          <button type="button" id="btn-hint" class="btn btn-hint" aria-describedby="hint-penalty-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span>Peek / Hint</span>
+            <span id="hint-charges" class="charge-badge" aria-label="2 charges remaining">2</span>
+          </button>
+          <span id="hint-penalty-note" class="sr-only">Reveals all unmatched cards for 1.5 seconds at a cost of 50 points.</span>
+
+          <button type="button" id="btn-pause" class="btn btn-secondary" aria-pressed="false">
+            <svg class="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1"/>
+              <rect x="14" y="4" width="4" height="16" rx="1"/>
+            </svg>
+            <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            <span id="pause-label">Pause</span>
+          </button>
+        </div>
+
+        <p id="game-status-banner" class="game-status-banner" role="status" aria-live="polite">
+          Flip any card to start the timer!
+        </p>
+
+        <div class="action-group">
+          <button type="button" id="btn-restart" class="btn btn-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+            <span>Restart</span>
+          </button>
+
+          <button type="button" id="btn-new-setup" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m12 19-7-7 7-7"/>
+              <path d="M19 12H5"/>
+            </svg>
+            <span>New Setup</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Memory Card Board -->
+      <div class="board-stage">
+        <div class="board-frame" id="board-frame">
+          <div id="card-grid" class="card-grid" data-difficulty="medium" role="grid" aria-label="Memory card grid">
+            <!-- Cards generated dynamically in script.js -->
+          </div>
+
+          <!-- Pause Privacy Overlay -->
+          <div id="pause-overlay" class="pause-overlay" hidden aria-live="polite">
+            <div class="pause-dialog">
+              <div class="pause-icon-ring" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="6" y="4" width="4" height="16" rx="1"/>
+                  <rect x="14" y="4" width="4" height="16" rx="1"/>
+                </svg>
+              </div>
+              <h3 class="pause-title">Game Paused</h3>
+              <p class="pause-copy">Board blurred &amp; timer frozen so every run stays fair.</p>
+              <button type="button" id="btn-resume-overlay" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5v14l11-7z"/>
+                </svg>
+                <span>Resume Game</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <p>
+      <strong>NeuroFlip Arena</strong> • IWT Assignment–2 • Pure HTML5, CSS3 &amp; Vanilla ES6+
+      <span class="footer-sep" aria-hidden="true">•</span>
+      <span class="offline-pill">100% Offline Ready</span>
+    </p>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. RESULT MODAL (Win or Time's Up) -->
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+    <div class="glass-panel modal-card result-card">
+      <button type="button" class="modal-close-btn" data-close-modal="result-modal" aria-label="Close result dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+
+      <div id="result-emblem" class="result-emblem emblem-win" aria-hidden="true">
+        <!-- Trophy or Hourglass injected by script -->
+      </div>
+
+      <div id="personal-best-badge" class="pb-badge" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.27 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/>
+        </svg>
+        <span>New Personal Best!</span>
+      </div>
+
+      <h2 id="result-title" class="modal-title">Victory!</h2>
+      <p id="result-subtitle" class="result-subtitle">Incredible memory run!</p>
+
+      <!-- 1–3 Star Rating -->
+      <div id="result-stars" class="star-rating" role="img" aria-label="3 out of 3 stars">
+        <svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      </div>
+
+      <div class="result-stats-grid">
+        <div class="stat-tile stat-tile-accent">
+          <span class="stat-label">Final Score</span>
+          <span id="res-score" class="stat-value tabular-nums">0</span>
+          <span id="res-bonus-note" class="stat-subnote" hidden></span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Moves</span>
+          <span id="res-moves" class="stat-value tabular-nums">0</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Accuracy</span>
+          <span id="res-accuracy" class="stat-value tabular-nums">0%</span>
+        </div>
+        <div class="stat-tile">
+          <span id="res-time-label" class="stat-label">Time Elapsed</span>
+          <span id="res-time" class="stat-value tabular-nums">00:00</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Max Combo</span>
+          <span id="res-max-combo" class="stat-value tabular-nums">x1</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-label">Pairs Matched</span>
+          <span id="res-pairs" class="stat-value tabular-nums">0 / 8</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-play-again" class="btn btn-primary">Play Again</button>
+        <button type="button" id="btn-result-leaderboard" class="btn btn-secondary">View Leaderboard</button>
+        <button type="button" id="btn-change-settings" class="btn btn-ghost">Change Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. LEADERBOARD MODAL -->
+  <div id="leaderboard-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="leaderboard-title" hidden>
+    <div class="glass-panel modal-card leaderboard-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="leaderboard-title" class="modal-title">Hall of Memory</h2>
+          <p class="modal-subtitle">Top 5 local scores per difficulty (saved offline).</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="leaderboard-modal" aria-label="Close leaderboard dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="tab-bar" role="tablist" aria-label="Filter leaderboard by difficulty">
+        <button type="button" role="tab" class="tab-btn" id="tab-easy" data-difficulty="easy" aria-selected="false" aria-controls="leaderboard-panel">
+          Easy (4×3)
+        </button>
+        <button type="button" role="tab" class="tab-btn is-active" id="tab-medium" data-difficulty="medium" aria-selected="true" aria-controls="leaderboard-panel">
+          Medium (4×4)
+        </button>
+        <button type="button" role="tab" class="tab-btn" id="tab-hard" data-difficulty="hard" aria-selected="false" aria-controls="leaderboard-panel">
+          Hard (6×4)
+        </button>
+      </div>
+
+      <div id="leaderboard-panel" role="tabpanel" aria-labelledby="tab-medium" class="leaderboard-table-wrap">
+        <table class="leaderboard-table" id="leaderboard-table">
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Player Name</th>
+              <th scope="col">Mode</th>
+              <th scope="col">Score</th>
+              <th scope="col">Accuracy</th>
+              <th scope="col">Time</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-tbody">
+            <!-- Populated safely via DOM methods and textContent -->
+          </tbody>
+        </table>
+        <div id="leaderboard-empty" class="leaderboard-empty" hidden>
+          <p class="empty-title">No scores recorded yet</p>
+          <p class="empty-copy">Win a round in this difficulty to claim the #1 spot!</p>
+        </div>
+      </div>
+
+      <p id="leaderboard-feedback" class="leaderboard-feedback" role="status" aria-live="polite" hidden></p>
+
+      <div class="leaderboard-footer">
+        <button type="button" id="btn-clear-leaderboard" class="btn btn-danger-outline btn-sm">
+          Clear Leaderboard
+        </button>
+
+        <!-- Inline confirmation prompt (no native browser confirm()) -->
+        <div id="clear-confirm-bar" class="inline-confirm" hidden role="alertdialog" aria-label="Confirm clearing leaderboard">
+          <span class="inline-confirm-text">Clear all saved scores across Easy, Medium &amp; Hard?</span>
+          <div class="inline-confirm-btns">
+            <button type="button" id="btn-confirm-clear" class="btn btn-danger btn-sm">Yes, Clear All</button>
+            <button type="button" id="btn-cancel-clear" class="btn btn-secondary btn-sm">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. RULES / HOW TO PLAY MODAL -->
+  <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="glass-panel modal-card rules-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="rules-title" class="modal-title">Rules &amp; How to Play</h2>
+          <p class="modal-subtitle">Quick guide to scoring, combos, stars &amp; controls.</p>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal="rules-modal" aria-label="Close rules dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="rules-content">
+        <section class="rule-block">
+          <h3>Objective</h3>
+          <p>Flip two cards per move to find matching icon pairs. Clear the entire board with minimal mistakes — and before the timer hits zero in <strong>Time Attack</strong> mode. The clock starts on your very first card flip.</p>
+        </section>
+
+        <section class="rule-block">
+          <h3>Scoring Formula</h3>
+          <ul class="rule-list">
+            <li><span class="rule-chip chip-emerald">+100</span> Base reward for every matched pair.</li>
+            <li><span class="rule-chip chip-amber">x1–x5</span> Streak multiplier increases on consecutive matches; mismatches reset it to <code>x1</code>.</li>
+            <li><span class="rule-chip chip-rose">-10</span> Penalty for a mismatched pair (score never drops below <code>0</code>).</li>
+            <li><span class="rule-chip chip-violet">-50</span> Peek / Hint reveals unmatched cards for 1.5s (2 charges per round; score floor <code>0</code>).</li>
+            <li><span class="rule-chip chip-cyan">+5/sec</span> Time Attack win bonus per remaining second.</li>
+          </ul>
+        </section>
+
+        <section class="rule-block">
+          <h3>Star Rating (On Win)</h3>
+          <ul class="rule-list">
+            <li><strong>3 Stars:</strong> Accuracy ≥ 65% with fast pace (or accuracy ≥ 75% in Time Attack / ≥ 80% in Classic).</li>
+            <li><strong>2 Stars:</strong> Accuracy ≥ 45% or steady pace within bonus window.</li>
+            <li><strong>1 Star:</strong> Board cleared cleanly.</li>
+          </ul>
+        </section>
+
+        <section class="rule-block">
+          <h3>Keyboard Shortcuts</h3>
+          <div class="shortcut-grid">
+            <div><kbd>Tab</kbd><span>Move across cards &amp; controls</span></div>
+            <div><kbd>Enter</kbd> / <kbd>Space</kbd><span>Flip focused card</span></div>
+            <div><kbd>P</kbd><span>Pause / Resume game</span></div>
+            <div><kbd>R</kbd><span>Restart current board</span></div>
+            <div><kbd>Esc</kbd><span>Close active modal</span></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="modal-actions modal-actions-end">
+        <button type="button" class="btn btn-primary" data-close-modal="rules-modal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. IN-APP CONFIRMATION MODAL (replaces native confirm()) -->
+  <div id="confirm-modal" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" hidden>
+    <div class="glass-panel modal-card confirm-card">
+      <h2 id="confirm-title" class="modal-title">Restart Game?</h2>
+      <p id="confirm-message" class="confirm-message">Your current progress will be lost and cards will be reshuffled.</p>
+      <div class="modal-actions modal-actions-end">
+        <button type="button" id="btn-confirm-cancel" class="btn btn-secondary">Keep Playing</button>
+        <button type="button" id="btn-confirm-accept" class="btn btn-danger">Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
